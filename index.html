@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#15151a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Request Tracker">
+<title>Request Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Karla:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --color-bg:#15151a;
+    --color-surface:#1d1e24;
+    --color-surface-2:#23242c;
+    --color-border:#33343e;
+    --color-text:#e8e6e3;
+    --color-muted:#8b8a93;
+    --color-accent:#4d8dff;
+    --color-accent-2:#d9483a;
+    --color-good:#4caf7d;
+    --color-warn:#c9a23e;
+
+    --font-display:'Oswald', sans-serif;
+    --font-body:'Karla', sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+
+    --text-xs:0.75rem;
+    --text-sm:0.85rem;
+    --text-base:1rem;
+    --text-lg:1.15rem;
+    --text-xl:1.4rem;
+    --text-2xl:1.7rem;
+  }
+
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; padding:0; }
+
+  body{
+    background-color:var(--color-bg);
+    background-image:
+      radial-gradient(ellipse at 15% 0%, rgba(77,141,255,0.08) 0%, transparent 55%),
+      radial-gradient(ellipse at 85% 100%, rgba(217,72,58,0.06) 0%, transparent 50%);
+    color:var(--color-text);
+    font-family:var(--font-body);
+    font-size:var(--text-base);
+    line-height:1.55;
+    min-height:100vh;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+
+  .noise{
+    position:fixed; inset:0; pointer-events:none; z-index:1; opacity:0.3;
+    background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+  }
+
+  .page{ max-width:640px; margin:0 auto; padding:1.25rem 1rem 6rem; position:relative; z-index:2; animation:fadeUp 0.5s ease forwards; }
+  @keyframes fadeUp{ from{opacity:0; transform:translateY(0.5rem);} to{opacity:1; transform:translateY(0);} }
+
+  /* ---------- Header ---------- */
+  .topbar{ border-bottom:1px solid var(--color-border); padding-bottom:1rem; margin-bottom:1rem; }
+  .brand-mark{ font-family:var(--font-mono); font-size:0.65rem; letter-spacing:0.35em; color:var(--color-accent); text-transform:uppercase; display:block; margin-bottom:0.3rem; }
+  .topbar h1{ font-family:var(--font-display); font-weight:600; text-transform:uppercase; letter-spacing:0.04em; font-size:var(--text-2xl); margin:0 0 0.9rem; line-height:1.05; }
+  .stats{ display:flex; gap:0.6rem; }
+  .stat{ flex:1; background:var(--color-surface); border:1px solid var(--color-border); padding:0.55rem 0.5rem; text-align:center; border-radius:3px; }
+  .stat-num{ display:block; font-family:var(--font-mono); font-size:var(--text-xl); font-weight:500; }
+  .stat-label{ display:block; font-size:0.65rem; color:var(--color-muted); text-transform:uppercase; letter-spacing:0.06em; margin-top:0.15rem; }
+  .stat-alert{ border-color:var(--color-accent-2); }
+  .stat-alert .stat-num{ color:var(--color-accent-2); }
+
+  /* ---------- Controls ---------- */
+  .controls{ display:flex; flex-direction:column; gap:0.6rem; margin-bottom:1rem; }
+  .controls input[type="search"], .controls select{
+    width:100%; background:var(--color-surface); border:1px solid var(--color-border); color:var(--color-text);
+    padding:0.7rem 0.8rem; font-family:var(--font-body); font-size:var(--text-base); border-radius:3px; outline:none;
+  }
+  .controls input:focus, .controls select:focus{ border-color:var(--color-accent); }
+  .controls-row{ display:flex; gap:0.6rem; align-items:center; }
+  .controls-row select{ flex:1; }
+  .toggle{ display:flex; align-items:center; gap:0.4rem; font-size:var(--text-sm); color:var(--color-muted); white-space:nowrap; }
+  .toggle input{ accent-color:var(--color-accent); width:18px; height:18px; }
+
+  .btn-primary{
+    display:flex; align-items:center; justify-content:center; gap:0.5rem; width:100%;
+    padding:0.85rem 1.4rem; background:var(--color-accent); color:#0c0e14; font-family:var(--font-display);
+    font-weight:600; font-size:var(--text-base); letter-spacing:0.06em; text-transform:uppercase;
+    border:2px solid var(--color-accent); cursor:pointer; border-radius:3px; transition:opacity 0.15s;
+  }
+  .btn-primary:active{ opacity:0.7; }
+
+  .btn-ghost{
+    background:transparent; border:1px solid var(--color-border); color:var(--color-muted);
+    font-family:var(--font-body); font-size:var(--text-sm); padding:0.6rem 0.9rem; cursor:pointer; border-radius:3px;
+  }
+  .btn-ghost:active{ border-color:var(--color-accent); color:var(--color-text); }
+  .btn-danger{ border-color:var(--color-accent-2); color:var(--color-accent-2); }
+  .btn-danger:active{ background:var(--color-accent-2); color:#fff; }
+
+  /* ---------- Form ---------- */
+  .form-panel{ background:var(--color-surface); border:1px solid var(--color-border); padding:1.2rem; margin-bottom:1rem; border-radius:3px; border-top:3px solid var(--color-accent); }
+  .form-panel h2{ font-family:var(--font-display); text-transform:uppercase; letter-spacing:0.05em; font-size:var(--text-lg); margin:0 0 1rem; font-weight:600; }
+  .field-group{ display:flex; flex-direction:column; margin-bottom:0.9rem; }
+  .field-label{ font-size:var(--text-xs); letter-spacing:0.08em; text-transform:uppercase; color:var(--color-muted); margin-bottom:0.4rem; }
+  .field-input, .field-group select, .field-group textarea{
+    width:100%; background:var(--color-surface-2); border:1px solid var(--color-border); padding:0.7rem 0.75rem;
+    color:var(--color-text); font-size:var(--text-base); font-family:var(--font-body); border-radius:3px; outline:none; resize:vertical;
+  }
+  .field-input:focus, .field-group select:focus, .field-group textarea:focus{ border-color:var(--color-accent); }
+  .form-actions{ display:flex; gap:0.6rem; margin-top:0.5rem; }
+  .form-actions .btn-primary{ width:auto; flex:1; }
+
+  /* ---------- List ---------- */
+  .list{ display:flex; flex-direction:column; gap:0.55rem; }
+  .empty{ background:var(--color-surface); border:1px dashed var(--color-border); color:var(--color-muted); padding:1.5rem 1rem; text-align:center; font-size:var(--text-sm); border-radius:3px; }
+
+  .row{
+    background:var(--color-surface); border:1px solid var(--color-border); border-radius:3px;
+    padding:0.85rem 0.95rem; cursor:pointer; position:relative; transition:border-color 0.15s;
+  }
+  .row:active{ border-color:var(--color-accent); }
+  .row-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:0.6rem; }
+  .row-name{ font-weight:600; font-size:var(--text-base); }
+  .row-meta{ font-size:var(--text-xs); color:var(--color-muted); font-family:var(--font-mono); margin-top:0.25rem; }
+  .row-date{ font-family:var(--font-mono); font-size:var(--text-xs); color:var(--color-muted); white-space:nowrap; }
+
+  .badge{ font-family:var(--font-display); font-size:0.7rem; text-transform:uppercase; letter-spacing:0.05em; padding:0.22rem 0.55rem; border:1px solid currentColor; white-space:nowrap; border-radius:2px; }
+  .badge-received{ color:var(--color-muted); }
+  .badge-in-progress{ color:var(--color-accent); }
+  .badge-pending-info{ color:var(--color-warn); }
+  .badge-escalated{ color:var(--color-accent-2); }
+  .badge-resolved{ color:var(--color-good); }
+  .badge-closed{ color:var(--color-muted); opacity:0.6; }
+  .notify-dot{ display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--color-accent-2); margin-right:0.4rem; vertical-align:middle; }
+
+  /* ---------- Detail (modal sheet) ---------- */
+  .overlay{ position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:100; display:none; }
+  .overlay.open{ display:block; }
+  .sheet{
+    position:fixed; left:0; right:0; bottom:0; max-height:90vh; overflow-y:auto;
+    background:var(--color-surface); border-top:3px solid var(--color-accent); border-radius:14px 14px 0 0;
+    z-index:101; transform:translateY(100%); transition:transform 0.28s cubic-bezier(0.22,1,0.36,1);
+    padding:1.25rem 1.1rem calc(1.5rem + env(safe-area-inset-bottom));
+  }
+  .sheet.open{ transform:translateY(0); }
+  .sheet-grip{ width:42px; height:4px; background:var(--color-border); border-radius:2px; margin:0 auto 1rem; }
+  .sheet h3{ font-family:var(--font-display); text-transform:uppercase; letter-spacing:0.04em; font-size:var(--text-lg); margin:0 0 0.2rem; }
+  .sheet .sub{ color:var(--color-muted); font-size:var(--text-sm); font-family:var(--font-mono); margin-bottom:1rem; }
+  .sheet .desc{ font-size:var(--text-sm); margin-bottom:1.1rem; padding:0.8rem; background:var(--color-surface-2); border-left:2px solid var(--color-border); white-space:pre-wrap; border-radius:2px; }
+
+  .notify-banner{ display:flex; flex-direction:column; gap:0.6rem; border:1px dashed var(--color-accent-2); color:var(--color-accent-2); padding:0.8rem; margin-bottom:1.1rem; font-size:var(--text-sm); font-family:var(--font-mono); border-radius:3px; }
+  .notify-banner button{ background:var(--color-accent-2); color:#fff; border:none; padding:0.6rem; font-family:var(--font-display); font-size:var(--text-sm); letter-spacing:0.05em; text-transform:uppercase; cursor:pointer; border-radius:3px; }
+
+  .status-row{ margin-bottom:1.1rem; }
+  .status-row select{ width:100%; background:var(--color-surface-2); border:1px solid var(--color-border); color:var(--color-text); padding:0.7rem 0.75rem; font-family:var(--font-body); font-size:var(--text-base); border-radius:3px; }
+
+  .journal{ list-style:none; margin:0 0 1.1rem; padding:0; }
+  .journal li{ border-left:2px solid var(--color-border); padding:0.1rem 0 0.85rem 0.9rem; position:relative; font-size:var(--text-sm); }
+  .journal li::before{ content:''; position:absolute; left:-5px; top:0.35rem; width:8px; height:8px; background:var(--color-accent); border-radius:50%; }
+  .journal time{ display:block; font-family:var(--font-mono); font-size:0.7rem; color:var(--color-muted); margin-bottom:0.1rem; }
+
+  .note-form{ display:flex; flex-direction:column; gap:0.5rem; margin-bottom:1rem; }
+  .note-form textarea{ background:var(--color-surface-2); border:1px solid var(--color-border); color:var(--color-text); padding:0.7rem; font-family:var(--font-body); font-size:var(--text-base); border-radius:3px; min-height:54px; outline:none; }
+  .note-form textarea:focus{ border-color:var(--color-accent); }
+
+  .detail-actions{ display:flex; gap:0.6rem; flex-wrap:wrap; border-top:1px solid var(--color-border); padding-top:1rem; }
+  .detail-actions button{ flex:1; }
+
+  /* ---------- Backup bar ---------- */
+  .backup-bar{ display:flex; gap:0.6rem; margin-top:1.5rem; padding-top:1rem; border-top:1px solid var(--color-border); }
+  .backup-bar button{ flex:1; }
+  .backup-note{ font-size:var(--text-xs); color:var(--color-muted); margin-top:0.6rem; line-height:1.4; }
+
+  .toast{ position:fixed; bottom:calc(1.5rem + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%) translateY(2rem); background:var(--color-good); color:#0c0e14; padding:0.7rem 1.3rem; border-radius:4px; font-family:var(--font-display); font-size:var(--text-sm); letter-spacing:0.04em; text-transform:uppercase; opacity:0; transition:all 0.3s; z-index:200; pointer-events:none; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  input[type=file]{ display:none; }
+  ::-webkit-scrollbar{ width:6px; }
+  ::-webkit-scrollbar-thumb{ background:var(--color-border); border-radius:3px; }
+</style>
+</head>
+<body>
+<div class="noise"></div>
+<div class="page">
+
+  <header class="topbar">
+    <span class="brand-mark">Personal Ledger</span>
+    <h1>Request Tracker</h1>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <section class="controls">
+    <input type="search" id="searchInput" placeholder="Search name or phone…" />
+    <div class="controls-row">
+      <select id="statusFilter">
+        <option value="all">All statuses</option>
+        <option value="needs-update">Needs WhatsApp update</option>
+        <option value="Received">Received</option>
+        <option value="In Progress">In Progress</option>
+        <option value="Pending Info">Pending Info</option>
+        <option value="Escalated">Escalated</option>
+        <option value="Resolved">Resolved</option>
+        <option value="Closed">Closed</option>
+      </select>
+      <label class="toggle"><input type="checkbox" id="archiveToggle" /> Closed</label>
+    </div>
+    <button class="btn-primary" id="newBtn">+ New Request</button>
+  </section>
+
+  <section class="form-panel" id="formPanel" hidden>
+    <h2>Log a New Request</h2>
+    <form id="requestForm">
+      <div class="field-group">
+        <label class="field-label">Customer Name *</label>
+        <input class="field-input" type="text" id="f-name" required />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Phone Number</label>
+        <input class="field-input" type="tel" id="f-phone" placeholder="for your reference" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Request Type</label>
+        <select id="f-type">
+          <option>Account Opening</option>
+          <option>Loan Application</option>
+          <option>Card Issue / Block</option>
+          <option>Cheque Book Request</option>
+          <option>KYC / Address Update</option>
+          <option>Complaint</option>
+          <option value="Other">Other (specify)</option>
+        </select>
+      </div>
+      <div class="field-group" id="f-type-other-group" hidden>
+        <label class="field-label">Specify Type</label>
+        <input class="field-input" type="text" id="f-type-other" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Date Received</label>
+        <input class="field-input" type="date" id="f-date" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Details</label>
+        <textarea id="f-desc" rows="2" placeholder="What does the customer need?"></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn-primary">Save</button>
+        <button type="button" class="btn-ghost" id="cancelBtn">Cancel</button>
+      </div>
+    </form>
+  </section>
+
+  <main class="list" id="list"></main>
+
+  <div class="backup-bar">
+    <button class="btn-ghost" id="exportBtn">⬇ Export Backup</button>
+    <button class="btn-ghost" id="importBtn">⬆ Import Backup</button>
+    <input type="file" id="importFile" accept="application/json,.json" />
+  </div>
+  <p class="backup-note">Your data is saved on this phone only. Export a backup file regularly (save it to Google Drive or email it to yourself) so you never lose your records, and to move data between phone and laptop.</p>
+
+</div>
+
+<!-- Detail sheet -->
+<div class="overlay" id="overlay"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-grip"></div>
+  <div id="sheetContent"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'requestTrackerData';
+let requests = [];
+let selectedId = null;
+let confirmingDeleteId = null;
+
+const STATUS_CLASS = {
+  'Received':'badge-received','In Progress':'badge-in-progress','Pending Info':'badge-pending-info',
+  'Escalated':'badge-escalated','Resolved':'badge-resolved','Closed':'badge-closed'
+};
+
+function escapeHtml(str){
+  return String(str ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fmtDate(d){
+  if(!d) return '—';
+  const date = new Date(d);
+  return isNaN(date) ? d : date.toLocaleDateString(undefined,{day:'2-digit',month:'short',year:'numeric'});
+}
+function fmtDateTime(ts){
+  return new Date(ts).toLocaleString(undefined,{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+}
+function genId(){ return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+function load(){
+  try{ requests = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch(e){ requests = []; }
+  render();
+}
+function save(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(requests)); }
+  catch(e){ toast('Could not save — storage full?'); }
+}
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+function render(){ renderStats(); renderList(); renderSheet(); }
+
+function renderStats(){
+  const open = requests.filter(r => r.status !== 'Closed').length;
+  const needsUpdate = requests.filter(r => r.notifyPending && r.status !== 'Closed').length;
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><span class="stat-num">${open}</span><span class="stat-label">Open</span></div>
+    <div class="stat ${needsUpdate ? 'stat-alert' : ''}"><span class="stat-num">${needsUpdate}</span><span class="stat-label">Notify</span></div>
+    <div class="stat"><span class="stat-num">${requests.length}</span><span class="stat-label">Total</span></div>
+  `;
+}
+
+function getFiltered(){
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const statusFilter = document.getElementById('statusFilter').value;
+  const showArchived = document.getElementById('archiveToggle').checked;
+  return requests
+    .filter(r => showArchived || r.status !== 'Closed')
+    .filter(r => {
+      if(statusFilter === 'all') return true;
+      if(statusFilter === 'needs-update') return r.notifyPending;
+      return r.status === statusFilter;
+    })
+    .filter(r => !q || r.customerName.toLowerCase().includes(q) || (r.phone||'').toLowerCase().includes(q))
+    .sort((a,b) => b.updatedAt - a.updatedAt);
+}
+
+function renderList(){
+  const list = document.getElementById('list');
+  const filtered = getFiltered();
+  if(filtered.length === 0){
+    list.innerHTML = `<div class="empty">${requests.length === 0 ? 'No requests yet. Tap "+ New Request" to log your first one.' : 'No requests match your filter.'}</div>`;
+    return;
+  }
+  list.innerHTML = filtered.map(r => `
+    <div class="row" onclick="openSheet('${r.id}')">
+      <div class="row-top">
+        <span class="row-name">${r.notifyPending && r.status!=='Closed' ? '<span class="notify-dot"></span>' : ''}${escapeHtml(r.customerName)}</span>
+        <span class="badge ${STATUS_CLASS[r.status]||''}">${escapeHtml(r.status)}</span>
+      </div>
+      <div class="row-meta">${escapeHtml(r.requestType)}${r.phone ? ' · '+escapeHtml(r.phone) : ''} · ${fmtDate(r.dateReceived)}</div>
+    </div>
+  `).join('');
+}
+
+function renderSheet(){
+  const content = document.getElementById('sheetContent');
+  const req = requests.find(r => r.id === selectedId);
+  if(!req){ content.innerHTML = ''; return; }
+
+  const statusOptions = Object.keys(STATUS_CLASS).map(s =>
+    `<option value="${s}" ${s===req.status?'selected':''}>${s}</option>`).join('');
+  const journalHtml = (req.journal||[]).slice().reverse().map(j =>
+    `<li><time>${fmtDateTime(j.ts)}</time>${escapeHtml(j.text)}</li>`).join('');
+
+  content.innerHTML = `
+    <h3>${escapeHtml(req.customerName)}</h3>
+    <div class="sub">${escapeHtml(req.requestType)} ${req.phone ? '· '+escapeHtml(req.phone) : ''} · received ${fmtDate(req.dateReceived)}</div>
+    ${req.description ? `<div class="desc">${escapeHtml(req.description)}</div>` : ''}
+    ${req.notifyPending && req.status!=='Closed' ? `
+      <div class="notify-banner">
+        <span>Status changed — customer not yet notified on WhatsApp.</span>
+        <button onclick="markNotified('${req.id}')">Mark as Notified</button>
+      </div>` : ''}
+    <div class="status-row">
+      <label class="field-label">Update Status</label>
+      <select onchange="updateStatus('${req.id}', this.value)">${statusOptions}</select>
+    </div>
+    <ul class="journal">${journalHtml}</ul>
+    <div class="note-form">
+      <textarea id="noteInput" placeholder="Add a note to the journal…"></textarea>
+      <button class="btn-ghost" onclick="addNote('${req.id}')">Add Note</button>
+    </div>
+    <div class="detail-actions">
+      ${confirmingDeleteId === req.id
+        ? `<button class="btn-ghost btn-danger" onclick="deleteRequest('${req.id}')">Confirm Delete</button>
+           <button class="btn-ghost" onclick="confirmingDeleteId=null; renderSheet();">Cancel</button>`
+        : `<button class="btn-ghost" onclick="closeSheet()">Close</button>
+           <button class="btn-ghost btn-danger" onclick="confirmingDeleteId='${req.id}'; renderSheet();">Delete</button>`
+      }
+    </div>
+  `;
+}
+
+function openSheet(id){
+  selectedId = id; confirmingDeleteId = null;
+  renderSheet();
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('sheet').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeSheet(){
+  document.getElementById('overlay').classList.remove('open');
+  document.getElementById('sheet').classList.remove('open');
+  document.body.style.overflow = '';
+  selectedId = null; confirmingDeleteId = null;
+  renderList(); renderStats();
+}
+document.getElementById('overlay').addEventListener('click', closeSheet);
+
+function updateStatus(id, newStatus){
+  const req = requests.find(r => r.id === id);
+  if(!req || req.status === newStatus) return;
+  req.journal.push({ ts: Date.now(), text: `Status changed: ${req.status} → ${newStatus}` });
+  req.status = newStatus;
+  req.notifyPending = true;
+  req.updatedAt = Date.now();
+  save(); renderSheet();
+}
+function addNote(id){
+  const input = document.getElementById('noteInput');
+  const text = input.value.trim();
+  if(!text) return;
+  const req = requests.find(r => r.id === id);
+  req.journal.push({ ts: Date.now(), text });
+  req.updatedAt = Date.now();
+  save(); renderSheet();
+}
+function markNotified(id){
+  const req = requests.find(r => r.id === id);
+  req.notifyPending = false;
+  req.journal.push({ ts: Date.now(), text: '✓ Customer notified via WhatsApp' });
+  req.updatedAt = Date.now();
+  save(); renderSheet(); toast('Marked as notified');
+}
+function deleteRequest(id){
+  requests = requests.filter(r => r.id !== id);
+  save(); closeSheet(); toast('Request deleted');
+}
+
+// ---- New request form ----
+document.getElementById('newBtn').addEventListener('click', () => {
+  const panel = document.getElementById('formPanel');
+  panel.hidden = false;
+  document.getElementById('f-date').value = new Date().toISOString().slice(0,10);
+  document.getElementById('f-name').focus();
+  panel.scrollIntoView({behavior:'smooth', block:'start'});
+});
+document.getElementById('cancelBtn').addEventListener('click', () => {
+  document.getElementById('formPanel').hidden = true;
+  document.getElementById('requestForm').reset();
+  document.getElementById('f-type-other-group').hidden = true;
+});
+document.getElementById('f-type').addEventListener('change', e => {
+  document.getElementById('f-type-other-group').hidden = e.target.value !== 'Other';
+});
+document.getElementById('requestForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = document.getElementById('f-name').value.trim();
+  if(!name) return;
+  let type = document.getElementById('f-type').value;
+  if(type === 'Other'){
+    const custom = document.getElementById('f-type-other').value.trim();
+    if(custom) type = custom;
+  }
+  const req = {
+    id: genId(),
+    customerName: name,
+    phone: document.getElementById('f-phone').value.trim(),
+    requestType: type,
+    description: document.getElementById('f-desc').value.trim(),
+    dateReceived: document.getElementById('f-date').value || new Date().toISOString().slice(0,10),
+    status: 'Received',
+    notifyPending: false,
+    journal: [{ ts: Date.now(), text: 'Request logged.' }],
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  };
+  requests.push(req);
+  save();
+  document.getElementById('requestForm').reset();
+  document.getElementById('formPanel').hidden = true;
+  document.getElementById('f-type-other-group').hidden = true;
+  render();
+  toast('Request saved');
+});
+
+// ---- Filters ----
+document.getElementById('searchInput').addEventListener('input', renderList);
+document.getElementById('statusFilter').addEventListener('change', renderList);
+document.getElementById('archiveToggle').addEventListener('change', renderList);
+
+// ---- Backup export / import ----
+document.getElementById('exportBtn').addEventListener('click', () => {
+  if(requests.length === 0){ toast('Nothing to export yet'); return; }
+  const blob = new Blob([JSON.stringify(requests, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0,10);
+  a.href = url;
+  a.download = `request-tracker-backup-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('Backup file created');
+});
+document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try{
+      const data = JSON.parse(ev.target.result);
+      if(!Array.isArray(data)) throw new Error('bad format');
+      const existingIds = new Set(requests.map(r => r.id));
+      let added = 0;
+      data.forEach(r => { if(r.id && !existingIds.has(r.id)){ requests.push(r); added++; } });
+      save(); render();
+      toast(`Imported — ${added} new added`);
+    }catch(err){ toast('Invalid backup file'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+load();
+</script>
+</body>
+</html>
